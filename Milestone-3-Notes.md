@@ -275,4 +275,64 @@ echo "this is another test file" > \\dfs2-sysadmin\dfs2\dfs2test.txt
         name: '*'
         state: latest
 ```
+## setting background with GPO
+1. create a GPO
+2. under user configuration > policies > administrative templates > desktop > desktop enable desktop wallpaper 
+3. set wallpaper name to a jpg file 
+4. link the GPO to the domain or OU with users
 
+### RVTM: 
+- set a new image click apply and save
+- restart/sign out
+- sign in 
+- the new image appear as the desktop background 
+
+## Allowing RDP with domain users
+1. create GPO
+2. allow 3389 inbound 
+  * a. go to computer configuration > policies > windows settings > security settings > windows firewall with advanced security 
+  * b. create the inbound rule allowing 3389
+3. navigate to computer configuration > polices > administrative templates > windows components > remote desktop services 
+  * a. in remote desktop connections client enable prompt for credentials on the client computer
+  * b. in remote desktop session host > connections enable allow users to connect remotely by using remote desktop services
+  * c. in remote desktop session host > security enable require user authentication for remote connections by using network level authentication
+4. link to the OU that holds the computers you want to allow RDP to 
+
+### RVTM:
+- sign in to w1 or w2
+- start RDP
+- connect to the other option
+## Linux administration through Active Directory
+ - First, setup a group in AD to use with Linux (named _linuxadmin_ for future reference).
+ - Bind the Linux workstation to the domain. If you look further up in this guide, we detail that process.
+ - In `/etc/sudoers`, add a line with `%linuxadmin@sysadmin.local ALL=(ALL) ALL` replacing _linuxadmin_ with your group, and your domain replacing _sysadmin.local_.
+## Docker
+ - Follow the [Digital Ocean](https://www.digitalocean.com/community/tutorials/how-to-install-and-use-docker-on-ubuntu-18-04) guide to setting up Docker on Ubuntu 18.04. The rest of this guide assumes you have followed it before continuing. 
+ - Create a directory for your Docker compose file. 
+ - Make a file, and edit - `docker-compose.yml`.
+ - If you are installing something from Docker Hub, their build document will specify what to include in your .yml file.
+ - As it stands, we chose [Deluge](https://hub.docker.com/r/linuxserver/deluge/). Here is our `docker-compose.yml` file.
+```
+---
+version: "2.1"
+services:
+  deluge:
+    image: linuxserver/deluge
+    container_name: deluge
+    network_mode: host
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=timezone
+      - UMASK_SET=022 
+      - DELUGE_LOGLEVEL=error 
+    volumes:
+      - /etc/deluge.conf
+      - /Torrents
+    restart: unless-stopped
+```
+ - Feel free to change the file to fit your needs.
+ - Run the file with `docker-compose up deluge`.
+### RVTM:
+ - You can now test your access to the Deluge instance at `http://$YOURIP:8112`
+ - Default password is _deluge_.
